@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>انولوپ GLCC</title>
+<meta name="claude:search" content="ماشین‌حساب انولوپ عملکرد جداساز GLCC. فشار، دبی مایع و GOR وارد می‌شود و محل نقطه روی نمودار رسم می‌شود. GLCC operating envelope plotter.">
+<style>
+:root{--bg:#eef2f5;--card:#fff;--ink:#14232f;--mut:#566774;--line:#c5d0d8;--blue:#a9c4f0;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0);padding-bottom:env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1a22;--card:#172631;--ink:#e8eff4;--mut:#9fb1be;--line:#34495a;--blue:#345a99;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0f1a22;--card:#172631;--ink:#e8eff4;--mut:#9fb1be;--line:#34495a;--blue:#345a99;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.7 Vazirmatn,Tahoma,sans-serif}
+main{max-width:760px;margin:auto;padding:14px}h1{font-size:20px;margin:4px 0 12px}
+.in{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+label{font-size:13px;color:var(--mut)}input{display:block;width:100%;font:700 20px Vazirmatn,sans-serif;padding:8px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:6px;direction:ltr;text-align:left}
+#res{margin:14px 0;padding:10px 14px;background:var(--card);border-inline-start:8px solid #888}
+#res b{font-size:18px;display:block}
+svg{width:100%;height:auto;background:var(--card);direction:ltr;font-size:14px}svg text{fill:var(--ink)}
+small{color:var(--mut);display:block;margin-top:8px}
+</style></head><body><main>
+<h1>تعیین شرایط چاه روی نمودار GLCC</h1>
+<div class="in">
+<label>فشار (psi)<input id="p" inputmode="decimal" value="650"></label>
+<label>دبی مایع (BPD)<input id="q" inputmode="decimal" value="1000"></label>
+<label>GOR (scf/STB)<input id="g" inputmode="decimal" value="3000"></label>
+<label>واترکات (٪)<input id="w" inputmode="decimal" value="0"></label>
+</div>
+<div id="res" aria-live="polite"></div>
+<svg id="c" viewBox="0 0 640 520" role="img" aria-label="Operating envelope"></svg>
+<small>آبی: محدوده عملکرد دستگاه. هاشور سبز: محدوده قرارداد با سازنده (تا 5000 BPD و GOR تا 12,000). هاشور قرمز: خارج از قرارداد. خط مشکی: منحنی‌های جداسازی خوب. خط بنفش: مرز دبی کم و زیاد.</small>
+<small>رنگ نتیجه و نقطه: سبز = قرارداد و دستگاه؛ قرمز = فقط قرارداد؛ نارنجی = فقط دستگاه؛ آبی = هیچ‌کدام.</small>
+<small>برآورد تقریبی: منحنی‌ها از تصویر SONEX خوانده شده‌اند، Bg = 14.2/P، گاز محلول صفر فرض شده و بالای 700 psi برون‌یابی است.</small>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const D=a=>a.map(([x,y])=>[(x-110)/150.8*50000,(733-y)/100.3*1000]);
+const inner=D([[110,358],[140,372],[170,405],[212,480],[237,517],[252,547],[262,572],[271,605],[281,660],[292,732]]);
+const outer=D([[266,236],[300,246],[340,280],[380,340],[410,420],[430,500],[439,585],[445,680],[447,732]]);
+const hi=D([[588,232],[603,240],[625,262],[650,302],[668,345],[688,400],[700,470],[708,560],[711,640],[713,731]]);
+const lo=D([[110,733],[188,634],[205,641],[219,655],[228,672],[234,695],[236,732]]);
+const inside=(x,y,p)=>{let r=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const[a,b]=p[i],[c,d]=p[j];if((b>y)!=(d>y)&&x<(c-a)*(y-b)/(d-b)+a)r=!r}return r};
+const num=id=>{const s=$(id).value.replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[,٬]/g,'').replace('٫','.').trim();return s===''?NaN:Number(s)};
+function draw(){
+ const P=num('p'),Q=num('q'),G=num('g'),W=num('w')||0,res=$('res');
+ if(!(P>0&&Q>0&&G>0&&W>=0&&W<100)){res.style.borderColor='#888';res.textContent='فشار، دبی مایع و GOR را بزرگ‌تر از صفر و واترکات را از 0 تا کمتر از 100 وارد کنید.';$('c').innerHTML='';return}
+ const Bg=14.2/P,Qa=G*Q*(1-W/100)*Bg,glr=G*(1-W/100);
+ let t,col,n='';
+ if(Q>5000||Qa>200000){t='خارج از محدوده دستگاه';col='#d62020';n=Q>5000?'دبی مایع بیش از 5000 BPD است.':'دبی گاز واقعی بیش از 200,000 acfd است.'}
+ else if(inside(Qa,Q,lo)){t='ناحیه دبی کم (Low Rate)';col='#e08a00';n='خارج از انولوپ؛ نیازمند بررسی بیشتر.'}
+ else if(inside(Qa,Q,[...hi,[200000,0],[200000,5000]])){t='ناحیه دبی زیاد (High Rate)';col='#e08a00';n='خارج از انولوپ؛ نیازمند بررسی بیشتر.'}
+ else{t='داخل محدوده عملکرد دستگاه';col='#178a3a';n=inside(Qa,Q,[[0,0],...inner])?'داخل ناحیه جداسازی خوب (منحنی داخلی).':'بیرون از منحنی داخلی جداسازی خوب.'}
+ const inC=Q<=5000&&G<=12000,dev=col==='#178a3a';
+ const st=inC?(dev?'#146c31':'#b81c1c'):(dev?'#b45a00':'#1757b8');
+ const why=[Q>5000?'دبی مایع بیش از 5000 BPD':'',G>12000?'GOR بیش از 12,000':''].filter(Boolean).join(' و ');
+ const req=`<strong style="display:block;margin:6px 0;padding:4px 10px;color:#fff;background:${st}">${inC?'داخل محدوده قرارداد با سازنده':'خارج از محدوده قرارداد ('+why+')'}</strong>`+(inC&&!dev?'<strong style="display:block">توجه: این نقطه در محدوده قرارداد است، ولی محدوده عملکرد دستگاه آن را پوشش نمی‌دهد.</strong>':!inC&&dev?'<span style="display:block">دستگاه از نظر فنی این نقطه را پوشش می‌دهد، ولی خارج از قرارداد است.</span>':'');
+ res.style.borderColor=st;
+ res.innerHTML=`${req}<b>${t}</b>${n}<br>دبی گاز واقعی: <bdi>${Math.round(Qa).toLocaleString('en')} acfd</bdi>`;
+ const x0=Math.min(50,glr/2),x1=Math.max(1e5,glr*2),ym=Math.max(6000,Math.ceil(Q*1.1/1000)*1000);
+ const X=v=>55+565*Math.log(Math.min(x1,Math.max(x0,v))/x0)/Math.log(x1/x0),Y=v=>470-440*v/ym;
+ const path=a=>'M'+a.map(([g,q])=>X(g).toFixed(1)+' '+Y(q).toFixed(1)).join('L');
+ const T=c=>{const o=[];c.forEach((a,i)=>{const b=c[i+1];if(!b)return;for(let k=0;k<=12;k++){const x=a[0]+(b[0]-a[0])*k/12,y=a[1]+(b[1]-a[1])*k/12;if(y>10)o.push([Math.max(x,1)/(Bg*y),y])}});return o};
+ const edge=[];for(let i=0;i<=200;i++){const g=x0*(x1/x0)**(i/200);edge.push([g,Math.min(5000,200000/(Bg*g))])}
+ const H=T(hi),L=T(lo),back=H.slice().reverse().map(([,q])=>[200000/(Bg*q),q]);
+ const rect=(a,b,c,d,f)=>`<rect x="${X(a)}" y="${Y(d)}" width="${X(b)-X(a)}" height="${Y(c)-Y(d)}" fill="${f}"/>`;
+ const line=(a,c,w)=>`<path d="${path(a)}" fill="none" stroke="${c}" stroke-width="${w}"/>`;
+ let s=`<defs>${[['g','#1f9a48',45],['r','#e03030',-45]].map(([i,c,a])=>`<pattern id="${i}" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(${a})"><line y2="9" stroke="${c}" stroke-width="1.6"/></pattern>`).join('')}</defs>`;
+ s+=`<path d="${path([[x0,0],...edge,[x1,0]])}Z" style="fill:var(--blue)"/>`;
+ s+=`<path d="${path(L)}Z" style="fill:var(--card)"/><path d="${path([...H,...back])}Z" style="fill:var(--card)"/>`;
+ s+=rect(x0,12000,0,5000,'url(#g)')+rect(x0,x1,5000,ym,'url(#r)')+rect(12000,x1,0,5000,'url(#r)');
+ s+=line([[x0,5000],[12000,5000],[12000,0]],'#178a3a',2.5)+line(edge,'#2f6db5',2.5)+line(T(inner),'#111f3a',2.5)+line(T(outer),'#111f3a',2.5)+line(L,'#d63ac0',2.5)+line(H,'#d63ac0',2.5);
+ for(let v=100;v<=x1;v*=10)s+=`<text x="${X(v)}" y="490" text-anchor="middle">${v.toLocaleString('en')}</text>`;
+ for(let v=0;v<=ym;v+=ym>12000?Math.ceil(ym/6000)*1000:1000)s+=`<text x="49" y="${Y(v)+5}" text-anchor="end">${v}</text>`;
+ s+=`<path d="M55 30V470H620" fill="none" style="stroke:var(--ink)"/><text x="330" y="513" text-anchor="middle">GOR (scf/STB)</text><text x="8" y="18">Liquid (BPD)</text><text x="620" y="18" text-anchor="end">P = ${P} psi</text>`;
+ s+=`<circle cx="${X(glr)}" cy="${Y(Q)}" r="9" fill="${st}" stroke="#000" stroke-width="3"/>`;
+ $('c').innerHTML=s;
+ try{localStorage.setItem('glcc',JSON.stringify(['p','q','g','w'].map(i=>$(i).value)))}catch(e){}
+}
+try{const v=JSON.parse(localStorage.getItem('glcc'));if(v)['p','q','g','w'].forEach((i,k)=>$(i).value=v[k])}catch(e){}
+document.querySelectorAll('input').forEach(i=>i.oninput=draw);draw();
+</script></body></html>
